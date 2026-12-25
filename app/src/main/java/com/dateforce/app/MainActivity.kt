@@ -872,12 +872,12 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
+                  Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                   Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
