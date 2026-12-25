@@ -43,7 +43,6 @@ class MainActivity : Activity() {
 
     // --- Плашка подсказок ---
     private var hintOverlay: TextView? = null
-    private var hintOverlayVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,7 +121,7 @@ class MainActivity : Activity() {
         screen.addView(display)
         root.addView(screen)
 
-        // --- Плашка подсказок (скрыта, появляется по долгому тапу 3 сек) ---
+        // --- Плашка подсказок ---
         val overlay = TextView(this).apply {
             textSize = 11f
             setTextColor(Color.rgb(90, 90, 100))
@@ -136,31 +135,23 @@ class MainActivity : Activity() {
         root.addView(overlay)
         hintOverlay = overlay
 
-        // Долгий тап 3 сек по корню — показать/скрыть плашку
-        val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
-        val overlayRunnable = Runnable {
-            if (overlay.visibility == View.VISIBLE) {
-                overlay.visibility = View.GONE
-            } else {
-                updateHintOverlay()
-                overlay.visibility = View.VISIBLE
+        // --- Скрытая кнопка для плашки ---
+        val secretHintButton = TextView(this).apply {
+            text = "·"
+            textSize = 14f
+            setTextColor(Color.rgb(8, 8, 10))
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setOnClickListener {
+                if (overlay.visibility == View.VISIBLE) {
+                    overlay.visibility = View.GONE
+                } else {
+                    updateHintOverlay()
+                    overlay.visibility = View.VISIBLE
+                }
             }
         }
-
-        root.setOnTouchListener(object : View.OnTouchListener {
-            override fun onTouch(v: View?, event: android.view.MotionEvent?): Boolean {
-                when (event?.action) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        overlayHandler.postDelayed(overlayRunnable, 3000L)
-                    }
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL -> {
-                        overlayHandler.removeCallbacks(overlayRunnable)
-                    }
-                }
-                return false
-            }
-        })
+        root.addView(secretHintButton)
 
         val rows = listOf(
             listOf("AC", "⌫", "%", "÷"),
@@ -221,7 +212,6 @@ class MainActivity : Activity() {
         setContentView(root)
         updateDisplay()
 
-        // обновляем цель для плашки
         focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
             .format(Date())
     }
@@ -872,12 +862,12 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                  Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                   Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
@@ -997,7 +987,6 @@ class MainActivity : Activity() {
         }
         root.addView(hint)
 
-        // Скрытая кнопка подмены
         val secretSubstitute = TextView(this).apply {
             text = "•"
             textSize = 10f
@@ -1109,18 +1098,4 @@ class MainActivity : Activity() {
                 "🎩 ÷${digitWord((cur / target).toString().length)}"
             else ->
                 if (cur < target) "🎩 ×${digitWord((target / cur).coerceAtLeast(1).toString().length)}"
-                else "🎩 ÷${digitWord((cur / target).coerceAtLeast(1).toString().length)}"
-        }
-    }
-
-    private fun buttonBackground(color: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(50).toFloat()
-        }
-    }
-
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
-    }
-}
+                else "🎩 ÷${
