@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         root.addView(overlay)
         hintOverlay = overlay
 
-        // --- Скрытая кнопка для плашки ---
+        // --- Скрытая кнопка для плашки (в углу, сливается с фоном) ---
         val secretHintButton = TextView(this).apply {
             text = "·"
             textSize = 14f
@@ -152,6 +152,34 @@ class MainActivity : Activity() {
             }
         }
         root.addView(secretHintButton)
+
+        // --- Скрытая кнопка подмены (в углу, сливается с фоном) ---
+        val secretSubstituteButton = TextView(this).apply {
+            text = "•"
+            textSize = 14f
+            setTextColor(Color.rgb(8, 8, 10))
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setOnClickListener {
+                if (focusSubstitute.isNotEmpty()) {
+                    current = focusSubstitute
+                    updateDisplay()
+                    val opWord = when (focusFinalOp) {
+                        "+" -> "прибавь"
+                        "−" -> "вычти"
+                        "×" -> "умножь на"
+                        "÷" -> "раздели на"
+                        else -> ""
+                    }
+                    Toast.makeText(
+                        this,
+                        "Подмена: $focusSubstitute ($opWord)",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+        root.addView(secretSubstituteButton)
 
         val rows = listOf(
             listOf("AC", "⌫", "%", "÷"),
@@ -872,7 +900,12 @@ class MainActivity : Activity() {
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
-                showBlindInput()
+                Toast.makeText(
+                    this,
+                    "Подмена готова: $focusSubstitute ($op). Нажми • на калькуляторе",
+                    Toast.LENGTH_LONG
+                ).show()
+                showCalculator()
             }
         }
         root.addView(substituteButton)
@@ -949,130 +982,6 @@ class MainActivity : Activity() {
         return null to null
     }
 
-    private fun showBlindInput() {
-        focusHandler.removeCallbacksAndMessages(null)
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundColor(bg)
-        }
-
-        val title = TextView(this).apply {
-            text = "Введи число вслепую"
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(gray)
-            setPadding(0, dp(10), 0, dp(20))
-        }
-        root.addView(title)
-
-        val value = TextView(this).apply {
-            text = "0"
-            textSize = 56f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(20), 0, dp(20))
-        }
-        root.addView(value)
-
-        val hint = TextView(this).apply {
-            text = "Нажимай любые цифры"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(gray)
-            setPadding(0, dp(10), 0, dp(30))
-        }
-        root.addView(hint)
-
-        val secretSubstitute = TextView(this).apply {
-            text = "•"
-            textSize = 10f
-            setTextColor(Color.rgb(10, 10, 12))
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setOnClickListener {
-                value.text = focusSubstitute
-            }
-        }
-        root.addView(secretSubstitute)
-
-        val confirm = TextView(this).apply {
-            text = "ГОТОВО"
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(blue)
-            setPadding(dp(18), dp(16), dp(18), dp(16))
-            setOnClickListener {
-                showFinalHint()
-            }
-        }
-        root.addView(confirm)
-
-        setContentView(root)
-    }
-
-    private fun showFinalHint() {
-        val opWord = when (focusFinalOp) {
-            "+" -> "прибавь"
-            "−" -> "вычти"
-            "×" -> "умножь на"
-            "÷" -> "раздели на"
-            else -> ""
-        }
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundColor(bg)
-        }
-
-        val title = TextView(this).apply {
-            text = "ФИНАЛЬНЫЙ ШАГ"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(gray)
-            setPadding(0, dp(10), 0, dp(10))
-        }
-        root.addView(title)
-
-        val big = TextView(this).apply {
-            text = focusSubstitute
-            textSize = 52f
-            gravity = Gravity.CENTER
-            setTextColor(blue)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(10), 0, dp(10))
-        }
-        root.addView(big)
-
-        val phrase = TextView(this).apply {
-            text = "Скажи зрителю:\n«Ты ввёл $focusSubstitute.\nТеперь $opWord $focusSubstitute»"
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            setPadding(0, dp(16), 0, dp(20))
-        }
-        root.addView(phrase)
-
-        val back = TextView(this).apply {
-            text = "← Назад в Фокус"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(panel)
-            setPadding(dp(18), dp(14), dp(18), dp(14))
-            setOnClickListener { showFocusMode() }
-        }
-        root.addView(back)
-
-        setContentView(root)
-    }
-
     // ==================== УТИЛИТЫ ====================
 
     private fun updateHintOverlay() {
@@ -1098,4 +1007,18 @@ class MainActivity : Activity() {
                 "🎩 ÷${digitWord((cur / target).toString().length)}"
             else ->
                 if (cur < target) "🎩 ×${digitWord((target / cur).coerceAtLeast(1).toString().length)}"
-                else "🎩 ÷${
+                else "🎩 ÷${digitWord((cur / target).coerceAtLeast(1).toString().length)}"
+        }
+    }
+
+    private fun buttonBackground(color: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(50).toFloat()
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+}
