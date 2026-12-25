@@ -35,17 +35,14 @@ class MainActivity : Activity() {
     private var history = "История пока пуста"
     private var secretTaps = 0
 
-    // --- Двойной тап по точке ---
     private var dotTapCount = 0
     private var lastDotTapTime = 0L
 
-    // --- Режим Фокус ---
     private var focusTarget = ""
     private var focusSubstitute = ""
     private var focusFinalOp = ""
     private val focusHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    // --- Плашка подсказок ---
     private var hintOverlay: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,9 +83,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM or Gravity.END
             setPadding(dp(10), dp(15), dp(10), dp(22))
-            layoutParams = LinearLayout.LayoutParams(
-                -1, 0, 1.5f
-            )
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1.5f)
         }
 
         expression = TextView(this).apply {
@@ -102,9 +97,7 @@ class MainActivity : Activity() {
             textSize = 48f
             gravity = Gravity.END
             setTextColor(white)
-            typeface = Typeface.create(
-                "sans-serif-light", Typeface.NORMAL
-            )
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             maxLines = 1
         }
 
@@ -141,10 +134,8 @@ class MainActivity : Activity() {
                     )
                     background = buttonBackground(
                         when (key) {
-                            "÷", "×", "−", "+", "=" ->
-                                Color.rgb(17, 35, 55)
-                            "AC", "⌫", "%", "±" ->
-                                Color.rgb(43, 23, 28)
+                            "÷", "×", "−", "+", "=" -> Color.rgb(17, 35, 55)
+                            "AC", "⌫", "%", "±" -> Color.rgb(43, 23, 28)
                             else -> panel
                         }
                     )
@@ -153,7 +144,6 @@ class MainActivity : Activity() {
                     }
                 }
 
-                // --- Долгое нажатие 3 сек на ± = подмена ---
                 if (key == "±") {
                     button.setOnTouchListener(object : View.OnTouchListener {
                         private val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -196,22 +186,16 @@ class MainActivity : Activity() {
                     })
                 }
 
-                val params = LinearLayout.LayoutParams(
-                    0, dp(66), 1f
-                ).apply {
+                val params = LinearLayout.LayoutParams(0, dp(66), 1f).apply {
                     setMargins(dp(4), dp(4), dp(4), dp(4))
                 }
 
                 line.addView(button, params)
             }
 
-            root.addView(
-                line,
-                LinearLayout.LayoutParams(-1, dp(74))
-            )
+            root.addView(line, LinearLayout.LayoutParams(-1, dp(74)))
         }
 
-        // --- Плашка подсказок ---
         val overlay = TextView(this).apply {
             textSize = 11f
             setTextColor(Color.rgb(90, 90, 100))
@@ -224,10 +208,8 @@ class MainActivity : Activity() {
         }
         hintOverlay = overlay
 
-        // root — сначала (нижний слой)
         rootFrame.addView(root)
 
-        // overlay — после root (верхний слой, видно)
         val overlayParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -241,15 +223,12 @@ class MainActivity : Activity() {
         setContentView(rootFrame)
         updateDisplay()
 
-        focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
-            .format(Date())
+        focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault()).format(Date())
 
-        // --- Тикер для плашки ---
         val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val overlayTicker = object : Runnable {
             override fun run() {
-                focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
-                    .format(Date())
+                focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault()).format(Date())
                 if (hintOverlay?.visibility == View.VISIBLE) {
                     updateHintOverlay()
                 }
@@ -263,11 +242,7 @@ class MainActivity : Activity() {
         when (key) {
             "AC" -> clearAll()
             "⌫" -> {
-                if (current.length > 1) {
-                    current = current.dropLast(1)
-                } else {
-                    current = "0"
-                }
+                current = if (current.length > 1) current.dropLast(1) else "0"
                 updateDisplay()
             }
             "%" -> {
@@ -275,19 +250,14 @@ class MainActivity : Activity() {
                 updateDisplay()
             }
             "±" -> {
-                current = if (current.startsWith("-")) {
-                    current.drop(1)
-                } else if (current == "0") {
-                    current
-                } else {
-                    "-$current"
-                }
+                current = if (current.startsWith("-")) current.drop(1)
+                else if (current == "0") current
+                else "-$current"
                 updateDisplay()
             }
             "+", "−", "×", "÷" -> setOperation(key)
             "=" -> calculate()
             "." -> {
-                // --- Двойной тап по точке = подсказки ---
                 val now = System.currentTimeMillis()
                 if (now - lastDotTapTime < 500L) {
                     dotTapCount++
@@ -305,7 +275,6 @@ class MainActivity : Activity() {
                         hintOverlay?.visibility = View.VISIBLE
                     }
                 }
-                // точка НЕ добавляется — холостая
             }
             else -> {
                 if (resetInput || current == "0") {
@@ -320,10 +289,7 @@ class MainActivity : Activity() {
     }
 
     private fun setOperation(op: String) {
-        if (operation != null && !resetInput) {
-            calculate()
-        }
-
+        if (operation != null && !resetInput) calculate()
         stored = current.toDoubleOrNull()
         operation = op
         resetInput = true
@@ -392,15 +358,12 @@ class MainActivity : Activity() {
 
     private fun format(number: Double): String {
         if (!number.isFinite()) return "Ошибка"
-        return BigDecimal.valueOf(number)
-            .stripTrailingZeros()
-            .toPlainString()
+        return BigDecimal.valueOf(number).stripTrailingZeros().toPlainString()
     }
 
     private fun showSecretLogin() {
         val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or
-                InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             hint = "Код доступа"
         }
 
@@ -411,11 +374,7 @@ class MainActivity : Activity() {
                 if (input.text.toString() == "2580") {
                     showAutoForce()
                 } else {
-                    Toast.makeText(
-                        this,
-                        "Неверный код",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(this, "Неверный код", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Отмена", null)
@@ -536,23 +495,12 @@ class MainActivity : Activity() {
             val target = java.util.Calendar.getInstance()
 
             if (automatic) {
-                val minutes = durationInput.text.toString()
-                    .toIntOrNull()?.coerceIn(0, 1440) ?: 5
-
+                val minutes = durationInput.text.toString().toIntOrNull()?.coerceIn(0, 1440) ?: 5
                 target.add(java.util.Calendar.MINUTE, minutes)
 
-                dateValue.text = SimpleDateFormat(
-                    "dd.MM.yyyy", Locale.getDefault()
-                ).format(target.time)
-
-                timeValue.text = SimpleDateFormat(
-                    "HH:mm", Locale.getDefault()
-                ).format(target.time)
-
-                result.text = SimpleDateFormat(
-                    "ddMMyyyyHHmm", Locale.getDefault()
-                ).format(target.time)
-
+                dateValue.text = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(target.time)
+                timeValue.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(target.time)
+                result.text = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault()).format(target.time)
             } else {
                 target.set(
                     manualDate.get(java.util.Calendar.YEAR),
@@ -563,24 +511,10 @@ class MainActivity : Activity() {
                     0
                 )
 
-                dateValue.text = SimpleDateFormat(
-                    "dd.MM.yyyy", Locale.getDefault()
-                ).format(target.time)
-
-                timeValue.text = if (manualHour == null) {
-                    "Время не задано"
-                } else {
-                    String.format(
-                        Locale.getDefault(),
-                        "%02d:%02d",
-                        manualHour,
-                        manualMinute
-                    )
-                }
-
-                result.text = SimpleDateFormat(
-                    "ddMMyyyyHHmm", Locale.getDefault()
-                ).format(target.time)
+                dateValue.text = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(target.time)
+                timeValue.text = if (manualHour == null) "Время не задано"
+                else String.format(Locale.getDefault(), "%02d:%02d", manualHour, manualMinute)
+                result.text = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault()).format(target.time)
             }
         }
 
@@ -615,43 +549,22 @@ class MainActivity : Activity() {
             automatic = isAutomatic
             handler.removeCallbacks(ticker)
 
-            if (automatic) {
-                handler.post(ticker)
-            }
+            if (automatic) handler.post(ticker)
 
-            durationInput.visibility =
-                if (automatic) View.VISIBLE else View.GONE
+            durationInput.visibility = if (automatic) View.VISIBLE else View.GONE
+            durationLabel.visibility = if (automatic) View.VISIBLE else View.GONE
+            dateButton.visibility = if (automatic) View.GONE else View.VISIBLE
+            timeButton.visibility = if (automatic) View.GONE else View.VISIBLE
+            clearTimeButton.visibility = if (automatic) View.GONE else View.VISIBLE
 
-            durationLabel.visibility =
-                if (automatic) View.VISIBLE else View.GONE
-
-            dateButton.visibility =
-                if (automatic) View.GONE else View.VISIBLE
-
-            timeButton.visibility =
-                if (automatic) View.GONE else View.VISIBLE
-
-            clearTimeButton.visibility =
-                if (automatic) View.GONE else View.VISIBLE
-
-            autoButton.background = buttonBackground(
-                if (automatic) blue else panel
-            )
-
-            manualButton.background = buttonBackground(
-                if (!automatic) blue else panel
-            )
+            autoButton.background = buttonBackground(if (automatic) blue else panel)
+            manualButton.background = buttonBackground(if (!automatic) blue else panel)
 
             update()
         }
 
-        autoButton.setOnClickListener {
-            setMode(true)
-        }
-
-        manualButton.setOnClickListener {
-            setMode(false)
-        }
+        autoButton.setOnClickListener { setMode(true) }
+        manualButton.setOnClickListener { setMode(false) }
 
         dateButton.setOnClickListener {
             android.app.DatePickerDialog(
@@ -672,9 +585,7 @@ class MainActivity : Activity() {
                 { _, hour, minute ->
                     manualHour = hour
                     manualMinute = minute
-                    timeButton.text = "Время: %02d:%02d".format(
-                        Locale.getDefault(), hour, minute
-                    )
+                    timeButton.text = "Время: %02d:%02d".format(Locale.getDefault(), hour, minute)
                     update()
                 },
                 12,
@@ -689,9 +600,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(blue)
             setPadding(dp(10), dp(12), dp(10), dp(12))
-            setOnClickListener {
-                update()
-            }
+            setOnClickListener { update() }
         }
 
         val modeRow = LinearLayout(this).apply {
@@ -699,15 +608,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-        modeRow.addView(
-            autoButton,
-            LinearLayout.LayoutParams(0, dp(50), 1f)
-        )
-
-        modeRow.addView(
-            manualButton,
-            LinearLayout.LayoutParams(0, dp(50), 1f)
-        )
+        modeRow.addView(autoButton, LinearLayout.LayoutParams(0, dp(50), 1f))
+        modeRow.addView(manualButton, LinearLayout.LayoutParams(0, dp(50), 1f))
 
         root.addView(heading)
         root.addView(subtitle)
@@ -723,7 +625,6 @@ class MainActivity : Activity() {
         root.addView(info)
         root.addView(result)
 
-        // --- Кнопка Режим Фокус ---
         val focusButton = TextView(this).apply {
             text = "🎩 РЕЖИМ ФОКУС"
             textSize = 15f
@@ -757,8 +658,6 @@ class MainActivity : Activity() {
         setContentView(root)
         setMode(true)
     }
-
-    // ==================== РЕЖИМ ФОКУС ====================
 
     private fun showFocusMode() {
         focusHandler.removeCallbacksAndMessages(null)
@@ -926,18 +825,18 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
                 Toast.makeText(
-                    this,
+                    this@MainActivity,
                     "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
                     Toast.LENGTH_LONG
                 ).show()
@@ -961,8 +860,7 @@ class MainActivity : Activity() {
         root.addView(backButton)
 
         fun updateTarget() {
-            focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
-                .format(Date())
+            focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault()).format(Date())
             targetView.text = focusTarget
         }
 
@@ -1017,8 +915,6 @@ class MainActivity : Activity() {
 
         return null to null
     }
-
-    // ==================== УТИЛИТЫ ====================
 
     private fun updateHintOverlay() {
         val overlay = hintOverlay ?: return
