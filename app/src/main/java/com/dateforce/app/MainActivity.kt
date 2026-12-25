@@ -891,39 +891,29 @@ class MainActivity : Activity() {
             setTextColor(white)
             background = buttonBackground(blue)
             setPadding(dp(10), dp(14), dp(10), dp(14))
-            setOnClickListener { refreshHint() }
-        }
-        root.addView(calcButton)
+           setOnClickListener {
+    val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
+    val cur = currentField.text.toString().toLongOrNull()
+        ?: inputField.text.toString().toLongOrNull()
+        ?: return@setOnClickListener
+    if (cur == target) {
+        Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
+        return@setOnClickListener
+    }
+    val (op, x) = pickFinalOperation(cur, target)
+    if (op == null || x == null) {
+        Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+        return@setOnClickListener
+    }
+    focusSubstitute = x.toString()
+    focusFinalOp = op
+    Toast.makeText(
+        this@MainActivity,
+        "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
+        Toast.LENGTH_LONG
+    ).show()
+    showCalculator()
 
-        val substituteButton = TextView(this).apply {
-            text = "🎩 ПОДМЕНИТЬ (слепой ввод)"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(Color.rgb(60, 20, 80))
-            setPadding(dp(10), dp(14), dp(10), dp(14))
-            setOnClickListener {
-                val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
-                val cur = currentField.text.toString().toLongOrNull()
-                    ?: inputField.text.toString().toLongOrNull()
-                    ?: return@setOnClickListener
-                if (cur == target) {
-                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                val (op, x) = pickFinalOperation(cur, target)
-                if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                focusSubstitute = x.toString()
-                focusFinalOp = op
-                Toast.makeText(
-                    this,
-                    "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
-                    Toast.LENGTH_LONG
-                ).show()
-                showCalculator()
             }
         }
         root.addView(substituteButton)
