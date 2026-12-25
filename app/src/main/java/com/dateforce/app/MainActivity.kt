@@ -902,6 +902,19 @@ class MainActivity : Activity() {
         }
         root.addView(hint)
 
+        // Скрытая кнопка подмены — маленькая, в углу, почти сливается с фоном
+        val secretSubstitute = TextView(this).apply {
+            text = "•"
+            textSize = 10f
+            setTextColor(Color.rgb(10, 10, 12)) // почти как фон
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setOnClickListener {
+                value.text = focusSubstitute
+            }
+        }
+        root.addView(secretSubstitute)
+
         val confirm = TextView(this).apply {
             text = "ГОТОВО"
             textSize = 16f
@@ -909,17 +922,11 @@ class MainActivity : Activity() {
             setTextColor(white)
             background = buttonBackground(blue)
             setPadding(dp(18), dp(16), dp(18), dp(16))
+            setOnClickListener {
+                showFinalHint()
+            }
         }
         root.addView(confirm)
-
-        // Через 1.5 секунды после открытия — подмена
-        focusHandler.postDelayed({
-            value.text = focusSubstitute
-        }, 1500L)
-
-        confirm.setOnClickListener {
-            showFinalHint()
-        }
 
         setContentView(root)
     }
