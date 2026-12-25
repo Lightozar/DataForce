@@ -391,7 +391,21 @@ private fun showAutoForce() {
         background = buttonBackground(panel)
         setPadding(dp(18), dp(14), dp(18), dp(14))
     }
+val clearTimeButton = TextView(this).apply {
+    text = "УБРАТЬ ВРЕМЯ"
+    textSize = 14f
+    gravity = Gravity.CENTER
+    setTextColor(red)
+    background = buttonBackground(panel)
+    setPadding(dp(18), dp(12), dp(18), dp(12))
 
+    setOnClickListener {
+        manualHour = null
+        manualMinute = null
+        timeButton.text = "Указать время (необязательно)"
+        update()
+    }
+}
     val result = TextView(this).apply {
         textSize = 28f
         gravity = Gravity.CENTER
@@ -486,11 +500,14 @@ private fun showAutoForce() {
         durationLabel.visibility =
             if (automatic) View.VISIBLE else View.GONE
 
-        dateButton.visibility =
+        dateButton.visibility =r
             if (automatic) View.GONE else View.VISIBLE
 
         timeButton.visibility =
             if (automatic) View.GONE else View.VISIBLE
+        clearTimeButton.visibility =
+    if (automatic) View.GONE else View.VISIBLE
+
 
         autoButton.background = buttonBackground(
             if (automatic) blue else panel
@@ -577,6 +594,7 @@ private fun showAutoForce() {
     root.addView(calculateButton)
     root.addView(dateButton)
     root.addView(timeButton)
+    root.addView(clearTimeButton)
     root.addView(info)
     root.addView(result)
 
