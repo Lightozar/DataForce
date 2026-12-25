@@ -491,9 +491,24 @@ private fun showAutoForce() {
         update()
     }
 }
+val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+val ticker = object : Runnable {
+    override fun run() {
+        if (automatic) {
+            update()
+            handler.postDelayed(this, 1000L)
+        }
+    }
+}
 
     fun setMode(isAutomatic: Boolean) {
         automatic = isAutomatic
+        handler.removeCallbacks(ticker)
+
+if (automatic) {
+    handler.post(ticker)
+}
 
         durationInput.visibility =
             if (automatic) View.VISIBLE else View.GONE
@@ -606,9 +621,11 @@ private fun showAutoForce() {
         setTextColor(white)
         background = buttonBackground(panel)
         setPadding(dp(18), dp(15), dp(18), dp(15))
-        setOnClickListener {
-            showCalculator()
-        }
+
+setOnClickListener {
+    handler.removeCallbacks(ticker)
+    showCalculator()
+}
     }
 
     root.addView(back)
