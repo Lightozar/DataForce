@@ -35,17 +35,14 @@ class MainActivity : Activity() {
     private var history = "История пока пуста"
     private var secretTaps = 0
 
-    // --- Двойной тап по точке ---
     private var dotTapCount = 0
     private var lastDotTapTime = 0L
 
-    // --- Режим Фокус ---
     private var focusTarget = ""
     private var focusSubstitute = ""
     private var focusFinalOp = ""
     private val focusHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    // --- Плашка подсказок ---
     private var hintOverlay: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -168,7 +165,6 @@ class MainActivity : Activity() {
             )
         }
 
-        // --- Плашка подсказок ---
         val overlay = TextView(this).apply {
             textSize = 11f
             setTextColor(Color.rgb(90, 90, 100))
@@ -198,7 +194,6 @@ class MainActivity : Activity() {
         focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
             .format(Date())
 
-        // --- Долгое нажатие 4 сек для подмены ---
         val longPressHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val longPressRunnable = Runnable {
             if (focusSubstitute.isNotEmpty()) {
@@ -211,11 +206,7 @@ class MainActivity : Activity() {
                     "÷" -> "раздели на"
                     else -> ""
                 }
-                Toast.makeText(
-                    this,
-                    "Подмена: $focusSubstitute ($opWord)",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(this, "Подмена: $focusSubstitute ($opWord)", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -234,7 +225,6 @@ class MainActivity : Activity() {
             }
         })
 
-        // --- Тикер для плашки ---
         val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val overlayTicker = object : Runnable {
             override fun run() {
@@ -277,7 +267,6 @@ class MainActivity : Activity() {
             "+", "−", "×", "÷" -> setOperation(key)
             "=" -> calculate()
             "." -> {
-                // --- Двойной тап по точке = подсказки ---
                 val now = System.currentTimeMillis()
                 if (now - lastDotTapTime < 500L) {
                     dotTapCount++
@@ -295,7 +284,6 @@ class MainActivity : Activity() {
                         hintOverlay?.visibility = View.VISIBLE
                     }
                 }
-                // точка НЕ добавляется — холостая
             }
             else -> {
                 if (resetInput || current == "0") {
@@ -401,11 +389,7 @@ class MainActivity : Activity() {
                 if (input.text.toString() == "2580") {
                     showAutoForce()
                 } else {
-                    Toast.makeText(
-                        this,
-                        "Неверный код",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(this, "Неверный код", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Отмена", null)
@@ -713,7 +697,6 @@ class MainActivity : Activity() {
         root.addView(info)
         root.addView(result)
 
-        // --- Кнопка Режим Фокус ---
         val focusButton = TextView(this).apply {
             text = "🎩 РЕЖИМ ФОКУС"
             textSize = 15f
@@ -747,8 +730,6 @@ class MainActivity : Activity() {
         setContentView(root)
         setMode(true)
     }
-
-    // ==================== РЕЖИМ ФОКУС ====================
 
     private fun showFocusMode() {
         focusHandler.removeCallbacksAndMessages(null)
@@ -921,12 +902,12 @@ class MainActivity : Activity() {
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                   Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
-               Toast.makeText(this, "✅ Подмена готова: $focusSubstitute ($op). Можно выполнять фокус", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "✅ Подмена готова: $focusSubstitute ($op). Можно выполнять фокус", Toast.LENGTH_LONG).show()
                 showCalculator()
             }
         }
@@ -1003,8 +984,6 @@ class MainActivity : Activity() {
 
         return null to null
     }
-
-    // ==================== УТИЛИТЫ ====================
 
     private fun updateHintOverlay() {
         val overlay = hintOverlay ?: return
