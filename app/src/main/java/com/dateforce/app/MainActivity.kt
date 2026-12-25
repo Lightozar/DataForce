@@ -181,10 +181,7 @@ class MainActivity : Activity() {
         }
         hintOverlay = overlay
 
-        // root — сначала (нижний слой)
         rootFrame.addView(root)
-
-        // overlay — после root (верхний слой, видно)
         val overlayParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -931,7 +928,7 @@ class MainActivity : Activity() {
                 focusFinalOp = op
                 Toast.makeText(
                     this,
-                    "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
+                    "✅ Подмена готова: $focusSubstitute ($op). Можно выполнять фокус",
                     Toast.LENGTH_LONG
                 ).show()
                 showCalculator()
@@ -1017,7 +1014,7 @@ class MainActivity : Activity() {
         val overlay = hintOverlay ?: return
 
         if (focusSubstitute.isNotEmpty()) {
-            overlay.text = "🎩 ПОДМЕНА ГОТОВА: $focusSubstitute\nМожно выполнять фокус"
+            overlay.text = "🎩 ПОДМЕНА ГОТОВА: $focusSubstitute. Можно выполнять фокус"
             return
         }
 
