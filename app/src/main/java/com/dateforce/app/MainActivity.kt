@@ -391,13 +391,7 @@ private fun showAutoForce() {
         background = buttonBackground(panel)
         setPadding(dp(18), dp(14), dp(18), dp(14))
     }
- {
-        manualHour = null
-        manualMinute = null
-        timeButton.text = "Указать время (необязательно)"
-        update()
-    }
-}
+
     val result = TextView(this).apply {
         textSize = 28f
         gravity = Gravity.CENTER
