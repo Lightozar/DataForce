@@ -921,16 +921,12 @@ class MainActivity : Activity() {
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                   Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
-                Toast.makeText(
-                    this,
-                    "✅ Подмена готова: $focusSubstitute ($op). Можно выполнять фокус",
-                    Toast.LENGTH_LONG
-                ).show()
+               Toast.makeText(this, "✅ Подмена готова: $focusSubstitute ($op). Можно выполнять фокус", Toast.LENGTH_LONG).show()
                 showCalculator()
             }
         }
