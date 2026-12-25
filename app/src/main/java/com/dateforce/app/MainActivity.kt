@@ -204,7 +204,7 @@ class MainActivity : Activity() {
                     else -> ""
                 }
                 Toast.makeText(
-                    this,
+                    this@MainActivity,
                     "Подмена: $focusSubstitute ($opWord)",
                     Toast.LENGTH_SHORT
                 ).show()
@@ -386,7 +386,7 @@ class MainActivity : Activity() {
                     showAutoForce()
                 } else {
                     Toast.makeText(
-                        this,
+                        this@MainActivity,
                         "Неверный код",
                         Toast.LENGTH_SHORT
                     ).show()
@@ -900,18 +900,18 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
                 Toast.makeText(
-                    this,
+                    this@MainActivity,
                     "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
                     Toast.LENGTH_LONG
                 ).show()
