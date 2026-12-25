@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         rootFrame.addView(overlay)
         hintOverlay = overlay
 
-        // --- Скрытая кнопка подсказок (левый верхний угол, чуть ниже) ---
+        // --- Скрытая кнопка подсказок ---
         val secretHintButton = TextView(this).apply {
             text = "·"
             textSize = 18f
@@ -223,7 +223,7 @@ class MainActivity : Activity() {
                     else -> ""
                 }
                 Toast.makeText(
-                    this,
+                    this@MainActivity,
                     "Подмена: $focusSubstitute ($opWord)",
                     Toast.LENGTH_SHORT
                 ).show()
@@ -394,7 +394,7 @@ class MainActivity : Activity() {
                     showAutoForce()
                 } else {
                     Toast.makeText(
-                        this,
+                        this@MainActivity,
                         "Неверный код",
                         Toast.LENGTH_SHORT
                     ).show()
@@ -891,29 +891,39 @@ class MainActivity : Activity() {
             setTextColor(white)
             background = buttonBackground(blue)
             setPadding(dp(10), dp(14), dp(10), dp(14))
-           setOnClickListener {
-    val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
-    val cur = currentField.text.toString().toLongOrNull()
-        ?: inputField.text.toString().toLongOrNull()
-        ?: return@setOnClickListener
-    if (cur == target) {
-        Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
-        return@setOnClickListener
-    }
-    val (op, x) = pickFinalOperation(cur, target)
-    if (op == null || x == null) {
-        Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
-        return@setOnClickListener
-    }
-    focusSubstitute = x.toString()
-    focusFinalOp = op
-    Toast.makeText(
-        this@MainActivity,
-        "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
-        Toast.LENGTH_LONG
-    ).show()
-    showCalculator()
+            setOnClickListener { refreshHint() }
+        }
+        root.addView(calcButton)
 
+        val substituteButton = TextView(this).apply {
+            text = "🎩 ПОДМЕНИТЬ (слепой ввод)"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(Color.rgb(60, 20, 80))
+            setPadding(dp(10), dp(14), dp(10), dp(14))
+            setOnClickListener {
+                val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
+                val cur = currentField.text.toString().toLongOrNull()
+                    ?: inputField.text.toString().toLongOrNull()
+                    ?: return@setOnClickListener
+                if (cur == target) {
+                    Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val (op, x) = pickFinalOperation(cur, target)
+                if (op == null || x == null) {
+                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                focusSubstitute = x.toString()
+                focusFinalOp = op
+                Toast.makeText(
+                    this@MainActivity,
+                    "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
+                    Toast.LENGTH_LONG
+                ).show()
+                showCalculator()
             }
         }
         root.addView(substituteButton)
@@ -995,7 +1005,6 @@ class MainActivity : Activity() {
     private fun updateHintOverlay() {
         val overlay = hintOverlay ?: return
 
-        // --- Подмена готова ---
         if (focusSubstitute.isNotEmpty()) {
             overlay.text = "🎩 ПОДМЕНА ГОТОВА: $focusSubstitute\nМожно выполнять фокус"
             return
@@ -1009,7 +1018,6 @@ class MainActivity : Activity() {
             return
         }
 
-        // прогресс
         val progress = if (target > 0) {
             ((cur.toDouble() / target.toDouble()) * 100).coerceIn(0.0, 100.0)
         } else 0.0
