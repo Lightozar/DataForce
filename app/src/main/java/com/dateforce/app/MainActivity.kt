@@ -35,6 +35,12 @@ class MainActivity : Activity() {
     private var history = "История пока пуста"
     private var secretTaps = 0
 
+    // --- Режим Фокус ---
+    private var focusTarget = ""
+    private var focusSubstitute = ""
+    private var focusFinalOp = ""
+    private val focusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showCalculator()
@@ -57,10 +63,9 @@ class MainActivity : Activity() {
             setOnClickListener {
                 secretTaps++
                 if (secretTaps >= 5) {
-                secretTaps = 0
-                showAutoForce()
-            }
-
+                    secretTaps = 0
+                    showAutoForce()
+                }
             }
         }
 
@@ -314,325 +319,671 @@ class MainActivity : Activity() {
             .show()
     }
 
-   
-private fun showAutoForce() {
-    var automatic = true
-    val manualDate = java.util.Calendar.getInstance()
-    var manualHour: Int? = null
-    var manualMinute: Int? = null
+    private fun showAutoForce() {
+        var automatic = true
+        val manualDate = java.util.Calendar.getInstance()
+        var manualHour: Int? = null
+        var manualMinute: Int? = null
 
-    val root = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        setPadding(dp(22), dp(20), dp(22), dp(20))
-        setBackgroundColor(bg)
-    }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(20), dp(22), dp(20))
+            setBackgroundColor(bg)
+        }
 
-    val heading = TextView(this).apply {
-        text = "DATEFORCE"
-        textSize = 30f
-        gravity = Gravity.CENTER
-        setTextColor(white)
-    }
+        val heading = TextView(this).apply {
+            text = "DATEFORCE"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+        }
 
-    val subtitle = TextView(this).apply {
-        text = "AUTOFORCE"
-        textSize = 13f
-        gravity = Gravity.CENTER
-        setTextColor(red)
-        setPadding(0, dp(8), 0, dp(25))
-    }
+        val subtitle = TextView(this).apply {
+            text = "AUTOFORCE"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(red)
+            setPadding(0, dp(8), 0, dp(25))
+        }
 
-    val dateValue = TextView(this).apply {
-        textSize = 27f
-        gravity = Gravity.CENTER
-        setTextColor(white)
-    }
+        val dateValue = TextView(this).apply {
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+        }
 
-    val timeValue = TextView(this).apply {
-        textSize = 22f
-        gravity = Gravity.CENTER
-        setTextColor(blue)
-        setPadding(0, dp(8), 0, dp(20))
-    }
+        val timeValue = TextView(this).apply {
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            setPadding(0, dp(8), 0, dp(20))
+        }
 
-    val durationInput = EditText(this).apply {
-        setText("5")
-        hint = "Минуты"
-        textSize = 18f
-        setTextColor(white)
-        setHintTextColor(gray)
-        gravity = Gravity.CENTER
-        inputType = InputType.TYPE_CLASS_NUMBER
-        setSingleLine()
-    }
+        val durationInput = EditText(this).apply {
+            setText("5")
+            hint = "Минуты"
+            textSize = 18f
+            setTextColor(white)
+            setHintTextColor(gray)
+            gravity = Gravity.CENTER
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine()
+        }
 
-    val durationLabel = TextView(this).apply {
-        text = "Длительность фокуса, минут:"
-        textSize = 14f
-        gravity = Gravity.CENTER
-        setTextColor(gray)
-    }
+        val durationLabel = TextView(this).apply {
+            text = "Длительность фокуса, минут:"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+        }
 
-    val dateButton = TextView(this).apply {
-        text = "Выбрать дату"
-        textSize = 16f
-        gravity = Gravity.CENTER
-        setTextColor(white)
-        background = buttonBackground(panel)
-        setPadding(dp(18), dp(14), dp(18), dp(14))
-    }
+        val dateButton = TextView(this).apply {
+            text = "Выбрать дату"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
 
-    val timeButton = TextView(this).apply {
-        text = "Указать время (необязательно)"
-        textSize = 15f
-        gravity = Gravity.CENTER
-        setTextColor(white)
-        background = buttonBackground(panel)
-        setPadding(dp(18), dp(14), dp(18), dp(14))
-    }
+        val timeButton = TextView(this).apply {
+            text = "Указать время (необязательно)"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
 
-    val result = TextView(this).apply {
-        textSize = 28f
-        gravity = Gravity.CENTER
-        setTextColor(blue)
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(20), 0, dp(20))
-    }
+        val result = TextView(this).apply {
+            textSize = 28f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(20), 0, dp(20))
+        }
 
-    val info = TextView(this).apply {
-        text = "ФИНАЛЬНОЕ ЧИСЛО"
-        textSize = 12f
-        gravity = Gravity.CENTER
-        setTextColor(gray)
-    }
+        val info = TextView(this).apply {
+            text = "ФИНАЛЬНОЕ ЧИСЛО"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+        }
 
-    val autoButton = TextView(this).apply {
-        text = "АВТОМАТИЧЕСКИ"
-        gravity = Gravity.CENTER
-        textSize = 13f
-        setTextColor(white)
-        background = buttonBackground(blue)
-        setPadding(dp(10), dp(15), dp(10), dp(15))
-    }
+        val autoButton = TextView(this).apply {
+            text = "АВТОМАТИЧЕСКИ"
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTextColor(white)
+            background = buttonBackground(blue)
+            setPadding(dp(10), dp(15), dp(10), dp(15))
+        }
 
-    val manualButton = TextView(this).apply {
-        text = "ВРУЧНУЮ"
-        gravity = Gravity.CENTER
-        textSize = 13f
-        setTextColor(white)
-        background = buttonBackground(panel)
-        setPadding(dp(10), dp(15), dp(10), dp(15))
-    }
+        val manualButton = TextView(this).apply {
+            text = "ВРУЧНУЮ"
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(10), dp(15), dp(10), dp(15))
+        }
 
-    fun update() {
-        val target = java.util.Calendar.getInstance()
+        fun update() {
+            val target = java.util.Calendar.getInstance()
 
-        if (automatic) {
-            val minutes = durationInput.text.toString()
-                .toIntOrNull()?.coerceIn(0, 1440) ?: 5
+            if (automatic) {
+                val minutes = durationInput.text.toString()
+                    .toIntOrNull()?.coerceIn(0, 1440) ?: 5
 
-            target.add(java.util.Calendar.MINUTE, minutes)
+                target.add(java.util.Calendar.MINUTE, minutes)
 
-            dateValue.text = SimpleDateFormat(
-                "dd.MM.yyyy", Locale.getDefault()
-            ).format(target.time)
+                dateValue.text = SimpleDateFormat(
+                    "dd.MM.yyyy", Locale.getDefault()
+                ).format(target.time)
 
-            timeValue.text = SimpleDateFormat(
-                "HH:mm", Locale.getDefault()
-            ).format(target.time)
+                timeValue.text = SimpleDateFormat(
+                    "HH:mm", Locale.getDefault()
+                ).format(target.time)
 
-            result.text = SimpleDateFormat(
-                "ddMMyyyyHHmm", Locale.getDefault()
-            ).format(target.time)
+                result.text = SimpleDateFormat(
+                    "ddMMyyyyHHmm", Locale.getDefault()
+                ).format(target.time)
 
-        } else {
-            target.set(
-                manualDate.get(java.util.Calendar.YEAR),
-                manualDate.get(java.util.Calendar.MONTH),
-                manualDate.get(java.util.Calendar.DAY_OF_MONTH),
-                manualHour ?: 0,
-                manualMinute ?: 0,
-                0
-            )
-
-            dateValue.text = SimpleDateFormat(
-                "dd.MM.yyyy", Locale.getDefault()
-            ).format(target.time)
-
-            timeValue.text = if (manualHour == null) {
-                "Время не задано"
             } else {
-                String.format(
-                    Locale.getDefault(),
-                    "%02d:%02d",
-                    manualHour,
-                    manualMinute
+                target.set(
+                    manualDate.get(java.util.Calendar.YEAR),
+                    manualDate.get(java.util.Calendar.MONTH),
+                    manualDate.get(java.util.Calendar.DAY_OF_MONTH),
+                    manualHour ?: 0,
+                    manualMinute ?: 0,
+                    0
                 )
+
+                dateValue.text = SimpleDateFormat(
+                    "dd.MM.yyyy", Locale.getDefault()
+                ).format(target.time)
+
+                timeValue.text = if (manualHour == null) {
+                    "Время не задано"
+                } else {
+                    String.format(
+                        Locale.getDefault(),
+                        "%02d:%02d",
+                        manualHour,
+                        manualMinute
+                    )
+                }
+
+                result.text = SimpleDateFormat(
+                    "ddMMyyyyHHmm", Locale.getDefault()
+                ).format(target.time)
+            }
+        }
+
+        val clearTimeButton = TextView(this).apply {
+            text = "УБРАТЬ ВРЕМЯ"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(red)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+
+            setOnClickListener {
+                manualHour = null
+                manualMinute = null
+                timeButton.text = "Указать время (необязательно)"
+                update()
+            }
+        }
+
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+        val ticker = object : Runnable {
+            override fun run() {
+                if (automatic) {
+                    update()
+                    handler.postDelayed(this, 1000L)
+                }
+            }
+        }
+
+        fun setMode(isAutomatic: Boolean) {
+            automatic = isAutomatic
+            handler.removeCallbacks(ticker)
+
+            if (automatic) {
+                handler.post(ticker)
             }
 
-            result.text = SimpleDateFormat(
-                "ddMMyyyyHHmm", Locale.getDefault()
-            ).format(target.time)
-        }
-    }
-    val clearTimeButton = TextView(this).apply {
-    text = "УБРАТЬ ВРЕМЯ"
-    textSize = 14f
-    gravity = Gravity.CENTER
-    setTextColor(red)
-    background = buttonBackground(panel)
-    setPadding(dp(18), dp(12), dp(18), dp(12))
+            durationInput.visibility =
+                if (automatic) View.VISIBLE else View.GONE
 
-    setOnClickListener {
-        manualHour = null
-        manualMinute = null
-        timeButton.text = "Указать время (необязательно)"
-        update()
-    }
-}
-val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            durationLabel.visibility =
+                if (automatic) View.VISIBLE else View.GONE
 
-val ticker = object : Runnable {
-    override fun run() {
-        if (automatic) {
+            dateButton.visibility =
+                if (automatic) View.GONE else View.VISIBLE
+
+            timeButton.visibility =
+                if (automatic) View.GONE else View.VISIBLE
+
+            clearTimeButton.visibility =
+                if (automatic) View.GONE else View.VISIBLE
+
+            autoButton.background = buttonBackground(
+                if (automatic) blue else panel
+            )
+
+            manualButton.background = buttonBackground(
+                if (!automatic) blue else panel
+            )
+
             update()
-            handler.postDelayed(this, 1000L)
         }
-    }
-}
 
-    fun setMode(isAutomatic: Boolean) {
-        automatic = isAutomatic
-        handler.removeCallbacks(ticker)
+        autoButton.setOnClickListener {
+            setMode(true)
+        }
 
-if (automatic) {
-    handler.post(ticker)
-}
+        manualButton.setOnClickListener {
+            setMode(false)
+        }
 
-        durationInput.visibility =
-            if (automatic) View.VISIBLE else View.GONE
+        dateButton.setOnClickListener {
+            android.app.DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    manualDate.set(year, month, day)
+                    update()
+                },
+                manualDate.get(java.util.Calendar.YEAR),
+                manualDate.get(java.util.Calendar.MONTH),
+                manualDate.get(java.util.Calendar.DAY_OF_MONTH)
+            ).show()
+        }
 
-        durationLabel.visibility =
-            if (automatic) View.VISIBLE else View.GONE
+        timeButton.setOnClickListener {
+            android.app.TimePickerDialog(
+                this,
+                { _, hour, minute ->
+                    manualHour = hour
+                    manualMinute = minute
+                    timeButton.text = "Время: %02d:%02d".format(
+                        Locale.getDefault(), hour, minute
+                    )
+                    update()
+                },
+                12,
+                0,
+                true
+            ).show()
+        }
 
-        dateButton.visibility =
-            if (automatic) View.GONE else View.VISIBLE
+        val calculateButton = TextView(this).apply {
+            text = "ПЕРЕСЧИТАТЬ"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setOnClickListener {
+                update()
+            }
+        }
 
-        timeButton.visibility =
-            if (automatic) View.GONE else View.VISIBLE
-        clearTimeButton.visibility =
-    if (automatic) View.GONE else View.VISIBLE
+        val modeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
 
-
-        autoButton.background = buttonBackground(
-            if (automatic) blue else panel
+        modeRow.addView(
+            autoButton,
+            LinearLayout.LayoutParams(0, dp(50), 1f)
         )
 
-        manualButton.background = buttonBackground(
-            if (!automatic) blue else panel
+        modeRow.addView(
+            manualButton,
+            LinearLayout.LayoutParams(0, dp(50), 1f)
         )
 
-        update()
-    }
+        root.addView(heading)
+        root.addView(subtitle)
+        root.addView(modeRow)
+        root.addView(dateValue)
+        root.addView(timeValue)
+        root.addView(durationLabel)
+        root.addView(durationInput)
+        root.addView(calculateButton)
+        root.addView(dateButton)
+        root.addView(timeButton)
+        root.addView(clearTimeButton)
+        root.addView(info)
+        root.addView(result)
 
-    autoButton.setOnClickListener {
+        // --- Кнопка Режим Фокус ---
+        val focusButton = TextView(this).apply {
+            text = "🎩 РЕЖИМ ФОКУС"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(Color.rgb(60, 20, 80))
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            setOnClickListener {
+                handler.removeCallbacks(ticker)
+                showFocusMode()
+            }
+        }
+        root.addView(focusButton)
+
+        val back = TextView(this).apply {
+            text = "Вернуться к калькулятору"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+
+            setOnClickListener {
+                handler.removeCallbacks(ticker)
+                showCalculator()
+            }
+        }
+
+        root.addView(back)
+
+        setContentView(root)
         setMode(true)
     }
 
-    manualButton.setOnClickListener {
-        setMode(false)
-    }
+    // ==================== РЕЖИМ ФОКУС ====================
 
-    dateButton.setOnClickListener {
-        android.app.DatePickerDialog(
-            this,
-            { _, year, month, day ->
-                manualDate.set(year, month, day)
-                update()
-            },
-            manualDate.get(java.util.Calendar.YEAR),
-            manualDate.get(java.util.Calendar.MONTH),
-            manualDate.get(java.util.Calendar.DAY_OF_MONTH)
-        ).show()
-    }
+    private fun showFocusMode() {
+        focusHandler.removeCallbacksAndMessages(null)
 
-    timeButton.setOnClickListener {
-        android.app.TimePickerDialog(
-            this,
-            { _, hour, minute ->
-                manualHour = hour
-                manualMinute = minute
-                timeButton.text = "Время: %02d:%02d".format(
-                    Locale.getDefault(), hour, minute
-                )
-                update()
-            },
-            12,
-            0,
-            true
-        ).show()
-    }
-
-    val calculateButton = TextView(this).apply {
-        text = "ПЕРЕСЧИТАТЬ"
-        textSize = 14f
-        gravity = Gravity.CENTER
-        setTextColor(blue)
-        setPadding(dp(10), dp(12), dp(10), dp(12))
-        setOnClickListener {
-            update()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(16))
+            setBackgroundColor(bg)
         }
+
+        val heading = TextView(this).apply {
+            text = "🎩 РЕЖИМ ФОКУС"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        root.addView(heading)
+
+        val targetView = TextView(this).apply {
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        root.addView(targetView)
+
+        val targetLabel = TextView(this).apply {
+            text = "ЦЕЛЬ (ddMMyyyyHHmm)"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, 0, 0, dp(14))
+        }
+        root.addView(targetLabel)
+
+        val inputLabel = TextView(this).apply {
+            text = "Число зрителя:"
+            textSize = 13f
+            setTextColor(gray)
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        root.addView(inputLabel)
+
+        val inputField = EditText(this).apply {
+            hint = "например 355"
+            textSize = 20f
+            setTextColor(white)
+            setHintTextColor(gray)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine()
+            setBackgroundColor(panel)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        root.addView(inputField)
+
+        val currentLabel = TextView(this).apply {
+            text = "Текущий результат (что сказал зритель):"
+            textSize = 13f
+            setTextColor(gray)
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        root.addView(currentLabel)
+
+        val currentField = EditText(this).apply {
+            hint = "результат после операции"
+            textSize = 20f
+            setTextColor(white)
+            setHintTextColor(gray)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine()
+            setBackgroundColor(panel)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        root.addView(currentField)
+
+        val hintView = TextView(this).apply {
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 200, 60))
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(16), dp(8), dp(16))
+        }
+        root.addView(hintView)
+
+        val diffView = TextView(this).apply {
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, 0, 0, dp(10))
+        }
+        root.addView(diffView)
+
+        fun refreshHint() {
+            val target = focusTarget.toLongOrNull() ?: return
+            val cur = currentField.text.toString().toLongOrNull()
+                ?: inputField.text.toString().toLongOrNull()
+                ?: return
+
+            if (cur == target) {
+                hintView.text = "ГОТОВО! Число совпало"
+                diffView.text = ""
+                return
+            }
+
+            val diff = target - cur
+            val absDiff = kotlin.math.abs(diff)
+            val digits = absDiff.toString().length
+
+            hintView.text = when {
+                diff > 0 -> "Скажи: прибавь ${digitWord(digits)}"
+                diff < 0 -> "Скажи: вычти ${digitWord(digits)}"
+                else -> "Готово"
+            }
+            diffView.text = "Разница: ${if (diff > 0) "+" else ""}$diff"
+        }
+
+        val calcButton = TextView(this).apply {
+            text = "ПОДСКАЗАТЬ"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(blue)
+            setPadding(dp(10), dp(14), dp(10), dp(14))
+            setOnClickListener { refreshHint() }
+        }
+        root.addView(calcButton)
+
+        val substituteButton = TextView(this).apply {
+            text = "🎩 ПОДМЕНИТЬ (слепой ввод)"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(Color.rgb(60, 20, 80))
+            setPadding(dp(10), dp(14), dp(10), dp(14))
+            setOnClickListener {
+                val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
+                val cur = currentField.text.toString().toLongOrNull()
+                    ?: inputField.text.toString().toLongOrNull()
+                    ?: return@setOnClickListener
+                if (cur == target) {
+                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val (op, x) = pickFinalOperation(cur, target)
+                if (op == null || x == null) {
+                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                focusSubstitute = x.toString()
+                focusFinalOp = op
+                showBlindInput()
+            }
+        }
+        root.addView(substituteButton)
+
+        val backButton = TextView(this).apply {
+            text = "← Назад"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setOnClickListener {
+                focusHandler.removeCallbacksAndMessages(null)
+                showAutoForce()
+            }
+        }
+        root.addView(backButton)
+
+        fun updateTarget() {
+            focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
+                .format(Date())
+            targetView.text = focusTarget
+        }
+
+        updateTarget()
+
+        val targetTicker = object : Runnable {
+            override fun run() {
+                updateTarget()
+                focusHandler.postDelayed(this, 1000L)
+            }
+        }
+        focusHandler.post(targetTicker)
+
+        setContentView(root)
     }
 
-    val modeRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
+    private fun digitWord(digits: Int): String = when (digits) {
+        1 -> "однозначное"
+        2 -> "двузначное"
+        3 -> "трёхзначное"
+        4 -> "четырёхзначное"
+        5 -> "пятизначное"
+        6 -> "шестизначное"
+        else -> "$digits-значное"
     }
 
-    modeRow.addView(
-        autoButton,
-        LinearLayout.LayoutParams(0, dp(50), 1f)
-    )
-
-    modeRow.addView(
-        manualButton,
-        LinearLayout.LayoutParams(0, dp(50), 1f)
-    )
-
-    root.addView(heading)
-    root.addView(subtitle)
-    root.addView(modeRow)
-    root.addView(dateValue)
-    root.addView(timeValue)
-    root.addView(durationLabel)
-    root.addView(durationInput)
-    root.addView(calculateButton)
-    root.addView(dateButton)
-    root.addView(timeButton)
-    root.addView(clearTimeButton)
-    root.addView(info)
-    root.addView(result)
-
-    val back = TextView(this).apply {
-        text = "Вернуться к калькулятору"
-        textSize = 15f
-        gravity = Gravity.CENTER
-        setTextColor(white)
-        background = buttonBackground(panel)
-        setPadding(dp(18), dp(15), dp(18), dp(15))
-
-setOnClickListener {
-    handler.removeCallbacks(ticker)
-    showCalculator()
-}
+    private fun pickFinalOperation(current: Long, target: Long): Pair<String?, Long?> {
+        if (current == target) return null to null
+        val diff = target - current
+        val absDiff = kotlin.math.abs(diff)
+        if (absDiff > 999999) return null to null
+        return if (diff > 0) "+" to diff else "−" to absDiff
     }
 
-    root.addView(back)
+    private fun showBlindInput() {
+        focusHandler.removeCallbacksAndMessages(null)
 
-    setContentView(root)
-    setMode(true)
-}
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setBackgroundColor(bg)
+        }
+
+        val title = TextView(this).apply {
+            text = "Введи число вслепую"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, dp(10), 0, dp(20))
+        }
+        root.addView(title)
+
+        val value = TextView(this).apply {
+            text = "0"
+            textSize = 56f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(20), 0, dp(20))
+        }
+        root.addView(value)
+
+        val hint = TextView(this).apply {
+            text = "Нажимай любые цифры"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, dp(10), 0, dp(30))
+        }
+        root.addView(hint)
+
+        val confirm = TextView(this).apply {
+            text = "ГОТОВО"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(blue)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        root.addView(confirm)
+
+        // Через 1.5 секунды после открытия — подмена
+        focusHandler.postDelayed({
+            value.text = focusSubstitute
+        }, 1500L)
+
+        confirm.setOnClickListener {
+            showFinalHint()
+        }
+
+        setContentView(root)
+    }
+
+    private fun showFinalHint() {
+        val opWord = when (focusFinalOp) {
+            "+" -> "прибавь"
+            "−" -> "вычти"
+            "×" -> "умножь на"
+            "÷" -> "раздели на"
+            else -> ""
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setBackgroundColor(bg)
+        }
+
+        val title = TextView(this).apply {
+            text = "ФИНАЛЬНЫЙ ШАГ"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        root.addView(title)
+
+        val big = TextView(this).apply {
+            text = focusSubstitute
+            textSize = 52f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        root.addView(big)
+
+        val phrase = TextView(this).apply {
+            text = "Скажи зрителю:\n«Ты ввёл $focusSubstitute.\nТеперь $opWord $focusSubstitute»"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            setPadding(0, dp(16), 0, dp(20))
+        }
+        root.addView(phrase)
+
+        val back = TextView(this).apply {
+            text = "← Назад в Фокус"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setOnClickListener { showFocusMode() }
+        }
+        root.addView(back)
+
+        setContentView(root)
+    }
+
+    // ==================== УТИЛИТЫ ====================
+
     private fun buttonBackground(color: Int): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
