@@ -171,8 +171,8 @@ class MainActivity : Activity() {
                         "÷" -> "раздели на"
                         else -> ""
                     }
-                   val toast = Toast.makeText(
-    this,
+                 val toast = Toast.makeText(
+    this@MainActivity,
     "Подмена: $focusSubstitute ($opWord)",
     Toast.LENGTH_SHORT
 )
@@ -891,24 +891,25 @@ toast.show()
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                   val t1 = Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT)
+                   val t1 = Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT)
 t1.show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    val t2 = Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG)
+                   val t2 = Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG)
 t2.show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
                 val t3 = Toast.makeText(
-    this,
+    this@MainActivity,
     "Подмена готова: $focusSubstitute ($op). Нажми • на калькуляторе",
     Toast.LENGTH_LONG
 )
 t3.show()
+
                 showCalculator()
             }
         }
