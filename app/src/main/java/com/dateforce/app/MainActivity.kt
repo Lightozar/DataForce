@@ -803,10 +803,11 @@ class MainActivity : Activity() {
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
-                }
-                focusSubstitute = x.toString()
-                focusFinalOp = op
+    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+    return@setOnClickListener
+}
+focusSubstitute = x.toString()
+focusFinalOp = op!!
                 showBlindInput()
             }
         }
