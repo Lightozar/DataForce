@@ -181,8 +181,10 @@ class MainActivity : Activity() {
         }
         hintOverlay = overlay
 
+        // root — сначала (нижний слой)
         rootFrame.addView(root)
-        // overlay — поверх root (после root)
+
+        // overlay — после root (верхний слой, видно)
         val overlayParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
