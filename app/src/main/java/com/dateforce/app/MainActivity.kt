@@ -35,6 +35,10 @@ class MainActivity : Activity() {
     private var history = "История пока пуста"
     private var secretTaps = 0
 
+    // --- Двойной тап по точке ---
+    private var dotTapCount = 0
+    private var lastDotTapTime = 0L
+
     // --- Режим Фокус ---
     private var focusTarget = ""
     private var focusSubstitute = ""
@@ -122,30 +126,6 @@ class MainActivity : Activity() {
         rootFrame.addView(overlay)
         hintOverlay = overlay
 
-        // --- Скрытая кнопка подсказок ---
-        val secretHintButton = TextView(this).apply {
-            text = "·"
-            textSize = 18f
-            setTextColor(Color.rgb(45, 45, 55))
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            setOnClickListener {
-                if (overlay.visibility == View.VISIBLE) {
-                    overlay.visibility = View.GONE
-                } else {
-                    updateHintOverlay()
-                    overlay.visibility = View.VISIBLE
-                }
-            }
-        }
-        val hintParams = FrameLayout.LayoutParams(
-            dp(56), dp(56), Gravity.TOP or Gravity.START
-        ).apply {
-            topMargin = dp(60)
-            leftMargin = dp(8)
-        }
-        rootFrame.addView(secretHintButton, hintParams)
-
         val rows = listOf(
             listOf("AC", "⌫", "%", "÷"),
             listOf("7", "8", "9", "×"),
@@ -223,7 +203,7 @@ class MainActivity : Activity() {
                     else -> ""
                 }
                 Toast.makeText(
-                    this@MainActivity,
+                    this,
                     "Подмена: $focusSubstitute ($opWord)",
                     Toast.LENGTH_SHORT
                 ).show()
@@ -288,14 +268,25 @@ class MainActivity : Activity() {
             "+", "−", "×", "÷" -> setOperation(key)
             "=" -> calculate()
             "." -> {
-                if (resetInput) {
-                    current = "0"
-                    resetInput = false
+                // --- Двойной тап по точке = подсказки ---
+                val now = System.currentTimeMillis()
+                if (now - lastDotTapTime < 500L) {
+                    dotTapCount++
+                } else {
+                    dotTapCount = 1
                 }
-                if (!current.contains(".")) {
-                    current += "."
+                lastDotTapTime = now
+
+                if (dotTapCount >= 2) {
+                    dotTapCount = 0
+                    if (hintOverlay?.visibility == View.VISIBLE) {
+                        hintOverlay?.visibility = View.GONE
+                    } else {
+                        updateHintOverlay()
+                        hintOverlay?.visibility = View.VISIBLE
+                    }
                 }
-                updateDisplay()
+                // точка НЕ добавляется — холостая
             }
             else -> {
                 if (resetInput || current == "0") {
@@ -394,7 +385,7 @@ class MainActivity : Activity() {
                     showAutoForce()
                 } else {
                     Toast.makeText(
-                        this@MainActivity,
+                        this,
                         "Неверный код",
                         Toast.LENGTH_SHORT
                     ).show()
@@ -908,18 +899,18 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
                 Toast.makeText(
-                    this@MainActivity,
+                    this,
                     "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
                     Toast.LENGTH_LONG
                 ).show()
