@@ -171,11 +171,12 @@ class MainActivity : Activity() {
                         "÷" -> "раздели на"
                         else -> ""
                     }
-                    Toast.makeText(
-                        this,
-                        "Подмена: $focusSubstitute ($opWord)",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                   val toast = Toast.makeText(
+    this,
+    "Подмена: $focusSubstitute ($opWord)",
+    Toast.LENGTH_SHORT
+)
+toast.show()
                 }
             }
         }
@@ -890,21 +891,24 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
+                   val t1 = Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT)
+t1.show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    val t2 = Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG)
+t2.show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
-                Toast.makeText(
-                    this,
-                    "Подмена готова: $focusSubstitute ($op). Нажми • на калькуляторе",
-                    Toast.LENGTH_LONG
-                ).show()
+                val t3 = Toast.makeText(
+    this,
+    "Подмена готова: $focusSubstitute ($op). Нажми • на калькуляторе",
+    Toast.LENGTH_LONG
+)
+t3.show()
                 showCalculator()
             }
         }
