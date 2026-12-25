@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         root.addView(overlay)
         hintOverlay = overlay
 
-        // --- Скрытая кнопка для плашки (в углу, сливается с фоном) ---
+        // --- Скрытая кнопка для плашки ---
         val secretHintButton = TextView(this).apply {
             text = "·"
             textSize = 14f
@@ -153,7 +153,7 @@ class MainActivity : Activity() {
         }
         root.addView(secretHintButton)
 
-        // --- Скрытая кнопка подмены (в углу, сливается с фоном) ---
+        // --- Скрытая кнопка подмены ---
         val secretSubstituteButton = TextView(this).apply {
             text = "•"
             textSize = 14f
