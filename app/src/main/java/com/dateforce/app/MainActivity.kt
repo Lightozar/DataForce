@@ -10,7 +10,6 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import android.widget.Toast
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -113,20 +112,6 @@ class MainActivity : Activity() {
         screen.addView(display)
         root.addView(screen)
 
-        // --- Плашка подсказок ---
-        val overlay = TextView(this).apply {
-            textSize = 11f
-            setTextColor(Color.rgb(90, 90, 100))
-            setBackgroundColor(Color.argb(180, 10, 10, 12))
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            gravity = Gravity.START
-            maxLines = 6
-            text = "🎩 ..."
-            visibility = View.GONE
-        }
-        rootFrame.addView(overlay)
-        hintOverlay = overlay
-
         val rows = listOf(
             listOf("AC", "⌫", "%", "÷"),
             listOf("7", "8", "9", "×"),
@@ -183,7 +168,31 @@ class MainActivity : Activity() {
             )
         }
 
+        // --- Плашка подсказок ---
+        val overlay = TextView(this).apply {
+            textSize = 11f
+            setTextColor(Color.rgb(90, 90, 100))
+            setBackgroundColor(Color.argb(180, 10, 10, 12))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            gravity = Gravity.START
+            maxLines = 6
+            text = "🎩 ..."
+            visibility = View.GONE
+        }
+        hintOverlay = overlay
+
         rootFrame.addView(root)
+        // overlay — поверх root (после root)
+        val overlayParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START
+        ).apply {
+            topMargin = dp(60)
+            leftMargin = dp(8)
+        }
+        rootFrame.addView(overlay, overlayParams)
+
         setContentView(rootFrame)
         updateDisplay()
 
@@ -204,7 +213,7 @@ class MainActivity : Activity() {
                     else -> ""
                 }
                 Toast.makeText(
-                    this@MainActivity,
+                    this,
                     "Подмена: $focusSubstitute ($opWord)",
                     Toast.LENGTH_SHORT
                 ).show()
@@ -356,6 +365,14 @@ class MainActivity : Activity() {
 
     private fun updateDisplay() {
         display.text = current
+        val len = current.length
+        display.textSize = when {
+            len <= 6 -> 48f
+            len <= 8 -> 40f
+            len <= 10 -> 34f
+            len <= 12 -> 28f
+            else -> 22f
+        }
         if (operation != null) {
             expression.text = "${stored} $operation"
         }
@@ -386,7 +403,7 @@ class MainActivity : Activity() {
                     showAutoForce()
                 } else {
                     Toast.makeText(
-                        this@MainActivity,
+                        this,
                         "Неверный код",
                         Toast.LENGTH_SHORT
                     ).show()
@@ -900,18 +917,18 @@ class MainActivity : Activity() {
                     ?: inputField.text.toString().toLongOrNull()
                     ?: return@setOnClickListener
                 if (cur == target) {
-                    Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Уже совпало", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val (op, x) = pickFinalOperation(cur, target)
                 if (op == null || x == null) {
-                    Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 focusSubstitute = x.toString()
                 focusFinalOp = op
                 Toast.makeText(
-                    this@MainActivity,
+                    this,
                     "✅ Подмена готова: $focusSubstitute ($op)\nМожно выполнять фокус",
                     Toast.LENGTH_LONG
                 ).show()
