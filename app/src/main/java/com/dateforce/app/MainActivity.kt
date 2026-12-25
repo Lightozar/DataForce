@@ -50,6 +50,12 @@ class MainActivity : Activity() {
     }
 
     private fun showCalculator() {
+        // --- Корневой FrameLayout (для кнопок в углах) ---
+        val rootFrame = FrameLayout(this).apply {
+            setBackgroundColor(bg)
+        }
+
+        // --- Основной LinearLayout (калькулятор) ---
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(22), dp(18), dp(18))
@@ -73,23 +79,6 @@ class MainActivity : Activity() {
         }
 
         root.addView(title)
-
-        val historyButton = TextView(this).apply {
-            text = "◷ История вычислений"
-            textSize = 13f
-            setTextColor(blue)
-            gravity = Gravity.END
-            setPadding(0, dp(5), 0, dp(12))
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("История")
-                    .setMessage(history)
-                    .setPositiveButton("Закрыть", null)
-                    .show()
-            }
-        }
-
-        root.addView(historyButton)
 
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -121,7 +110,7 @@ class MainActivity : Activity() {
         screen.addView(display)
         root.addView(screen)
 
-        // --- Плашка подсказок ---
+        // --- Плашка подсказок (поверх, скрыта) ---
         val overlay = TextView(this).apply {
             textSize = 11f
             setTextColor(Color.rgb(90, 90, 100))
@@ -132,16 +121,16 @@ class MainActivity : Activity() {
             text = "🎩 ..."
             visibility = View.GONE
         }
-        root.addView(overlay)
+        rootFrame.addView(overlay)
         hintOverlay = overlay
 
-        // --- Скрытая кнопка для плашки ---
+        // --- Скрытая кнопка подсказок (левый верхний угол) ---
         val secretHintButton = TextView(this).apply {
             text = "·"
             textSize = 14f
             setTextColor(Color.rgb(8, 8, 10))
             gravity = Gravity.CENTER
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             setOnClickListener {
                 if (overlay.visibility == View.VISIBLE) {
                     overlay.visibility = View.GONE
@@ -151,15 +140,18 @@ class MainActivity : Activity() {
                 }
             }
         }
-        root.addView(secretHintButton)
+        val hintParams = FrameLayout.LayoutParams(
+            dp(50), dp(50), Gravity.TOP or Gravity.START
+        )
+        rootFrame.addView(secretHintButton, hintParams)
 
-        // --- Скрытая кнопка подмены ---
+        // --- Скрытая кнопка подмены (правый верхний угол) ---
         val secretSubstituteButton = TextView(this).apply {
             text = "•"
             textSize = 14f
             setTextColor(Color.rgb(8, 8, 10))
             gravity = Gravity.CENTER
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             setOnClickListener {
                 if (focusSubstitute.isNotEmpty()) {
                     current = focusSubstitute
@@ -171,16 +163,18 @@ class MainActivity : Activity() {
                         "÷" -> "раздели на"
                         else -> ""
                     }
-                 val toast = Toast.makeText(
-    this@MainActivity,
-    "Подмена: $focusSubstitute ($opWord)",
-    Toast.LENGTH_SHORT
-)
-toast.show()
+                    Toast.makeText(
+                        this,
+                        "Подмена: $focusSubstitute ($opWord)",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
-        root.addView(secretSubstituteButton)
+        val subParams = FrameLayout.LayoutParams(
+            dp(50), dp(50), Gravity.TOP or Gravity.END
+        )
+        rootFrame.addView(secretSubstituteButton, subParams)
 
         val rows = listOf(
             listOf("AC", "⌫", "%", "÷"),
@@ -238,11 +232,26 @@ toast.show()
             )
         }
 
-        setContentView(root)
+        rootFrame.addView(root)
+        setContentView(rootFrame)
         updateDisplay()
 
         focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
             .format(Date())
+
+        // --- Тикер для плашки (обновляет цель и подсказку каждую секунду) ---
+        val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val overlayTicker = object : Runnable {
+            override fun run() {
+                focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
+                    .format(Date())
+                if (hintOverlay?.visibility == View.VISIBLE) {
+                    updateHintOverlay()
+                }
+                overlayHandler.postDelayed(this, 1000L)
+            }
+        }
+        overlayHandler.post(overlayTicker)
     }
 
     private fun handleKey(key: String) {
@@ -351,6 +360,9 @@ toast.show()
         display.text = current
         if (operation != null) {
             expression.text = "${stored} $operation"
+        }
+        if (hintOverlay?.visibility == View.VISIBLE) {
+            updateHintOverlay()
         }
     }
 
@@ -829,9 +841,29 @@ toast.show()
                 return
             }
 
+            // 1. Если текущий < цель — умножаем
+            if (cur < target) {
+                val ratio = target / cur
+                if (ratio >= 2) {
+                    hintView.text = "Скажи: умножь на ${digitWord(ratio.toString().length)}"
+                    diffView.text = "Цель / текущий = $ratio"
+                    return
+                }
+            }
+
+            // 2. Если текущий > цель — делим
+            if (cur > target && target > 0) {
+                val ratio = cur / target
+                if (ratio >= 2) {
+                    hintView.text = "Скажи: раздели на ${digitWord(ratio.toString().length)}"
+                    diffView.text = "Текущий / цель = $ratio"
+                    return
+                }
+            }
+
+            // 3. Иначе — + или −
             val diff = target - cur
             val absDiff = kotlin.math.abs(diff)
-
             if (absDiff in 1..999999999999L) {
                 hintView.text = if (diff > 0)
                     "Скажи: прибавь ${digitWord(absDiff.toString().length)}"
@@ -841,189 +873,10 @@ toast.show()
                 return
             }
 
-            if (cur > 0 && target % cur == 0L) {
-                val mul = target / cur
-                if (mul in 1..999999999999L) {
-                    hintView.text = "Скажи: умножь на ${digitWord(mul.toString().length)}"
-                    diffView.text = "Цель / текущий = $mul"
-                    return
-                }
-            }
-
-            if (target > 0 && cur % target == 0L) {
-                val div = cur / target
-                if (div in 1..999999999999L) {
-                    hintView.text = "Скажи: раздели на ${digitWord(div.toString().length)}"
-                    diffView.text = "Текущий / цель = $div"
-                    return
-                }
-            }
-
+            // 4. Иначе — × или ÷
             hintView.text = if (cur < target) {
                 "Скажи: умножь на ${digitWord((target / cur).coerceAtLeast(1).toString().length)}"
             } else {
                 "Скажи: раздели на ${digitWord((cur / target).coerceAtLeast(1).toString().length)}"
             }
-            diffView.text = "Разница: ${if (diff > 0) "+" else ""}$diff"
-        }
-
-        val calcButton = TextView(this).apply {
-            text = "ПОДСКАЗАТЬ"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(blue)
-            setPadding(dp(10), dp(14), dp(10), dp(14))
-            setOnClickListener { refreshHint() }
-        }
-        root.addView(calcButton)
-
-        val substituteButton = TextView(this).apply {
-            text = "🎩 ПОДМЕНИТЬ (слепой ввод)"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(Color.rgb(60, 20, 80))
-            setPadding(dp(10), dp(14), dp(10), dp(14))
-            setOnClickListener {
-                val target = focusTarget.toLongOrNull() ?: return@setOnClickListener
-                val cur = currentField.text.toString().toLongOrNull()
-                    ?: inputField.text.toString().toLongOrNull()
-                    ?: return@setOnClickListener
-                if (cur == target) {
-                   val t1 = Toast.makeText(this@MainActivity, "Уже совпало", Toast.LENGTH_SHORT)
-t1.show()
-                    return@setOnClickListener
-                }
-                val (op, x) = pickFinalOperation(cur, target)
-                if (op == null || x == null) {
-                   val t2 = Toast.makeText(this@MainActivity, "Ещё далеко — скажи: умножь на N-значное", Toast.LENGTH_LONG)
-t2.show()
-                    return@setOnClickListener
-                }
-                focusSubstitute = x.toString()
-                focusFinalOp = op
-                val t3 = Toast.makeText(
-    this@MainActivity,
-    "Подмена готова: $focusSubstitute ($op). Нажми • на калькуляторе",
-    Toast.LENGTH_LONG
-)
-t3.show()
-
-                showCalculator()
-            }
-        }
-        root.addView(substituteButton)
-
-        val backButton = TextView(this).apply {
-            text = "← Назад"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(panel)
-            setPadding(dp(18), dp(14), dp(18), dp(14))
-            setOnClickListener {
-                focusHandler.removeCallbacksAndMessages(null)
-                showAutoForce()
-            }
-        }
-        root.addView(backButton)
-
-        fun updateTarget() {
-            focusTarget = SimpleDateFormat("ddMMyyyyHHmm", Locale.getDefault())
-                .format(Date())
-            targetView.text = focusTarget
-        }
-
-        updateTarget()
-
-        val targetTicker = object : Runnable {
-            override fun run() {
-                updateTarget()
-                focusHandler.postDelayed(this, 1000L)
-            }
-        }
-        focusHandler.post(targetTicker)
-
-        setContentView(root)
-    }
-
-    private fun digitWord(digits: Int): String = when (digits) {
-        1 -> "однозначное"
-        2 -> "двузначное"
-        3 -> "трёхзначное"
-        4 -> "четырёхзначное"
-        5 -> "пятизначное"
-        6 -> "шестизначное"
-        7 -> "семизачное"
-        8 -> "восьмизачное"
-        9 -> "девятизначное"
-        10 -> "десятизначное"
-        11 -> "одиннадцатизначное"
-        12 -> "двенадцатизначное"
-        else -> "$digits-значное"
-    }
-
-    private fun pickFinalOperation(current: Long, target: Long): Pair<String?, Long?> {
-        if (current == target) return null to null
-
-        val diff = target - current
-        val absDiff = kotlin.math.abs(diff)
-
-        if (absDiff in 1..999999999999L) {
-            return if (diff > 0) "+" to diff else "−" to absDiff
-        }
-
-        if (current > 0 && target % current == 0L) {
-            val mul = target / current
-            if (mul in 1..999999999999L) return "×" to mul
-        }
-
-        if (target > 0 && current % target == 0L) {
-            val div = current / target
-            if (div in 1..999999999999L) return "÷" to div
-        }
-
-        return null to null
-    }
-
-    // ==================== УТИЛИТЫ ====================
-
-    private fun updateHintOverlay() {
-        val overlay = hintOverlay ?: return
-        val target = focusTarget.toLongOrNull() ?: return
-        val cur = current.toLongOrNull() ?: return
-
-        if (cur == target) {
-            overlay.text = "🎩 ГОТОВО"
-            return
-        }
-
-        val diff = target - cur
-        val absDiff = kotlin.math.abs(diff)
-
-        overlay.text = when {
-            absDiff in 1..999999999999L ->
-                if (diff > 0) "🎩 +${digitWord(absDiff.toString().length)}"
-                else "🎩 −${digitWord(absDiff.toString().length)}"
-            cur > 0 && target % cur == 0L ->
-                "🎩 ×${digitWord((target / cur).toString().length)}"
-            target > 0 && cur % target == 0L ->
-                "🎩 ÷${digitWord((cur / target).toString().length)}"
-            else ->
-                if (cur < target) "🎩 ×${digitWord((target / cur).coerceAtLeast(1).toString().length)}"
-                else "🎩 ÷${digitWord((cur / target).coerceAtLeast(1).toString().length)}"
-        }
-    }
-
-    private fun buttonBackground(color: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(50).toFloat()
-        }
-    }
-
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
-    }
-}
+            diffView.text = "Разница: ${if (diff > 0) "+
