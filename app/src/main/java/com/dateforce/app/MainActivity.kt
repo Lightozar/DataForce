@@ -57,9 +57,10 @@ class MainActivity : Activity() {
             setOnClickListener {
                 secretTaps++
                 if (secretTaps >= 5) {
-                    secretTaps = 0
-                    showSecretLogin()
-                }
+                secretTaps = 0
+                showAutoForce()
+            }
+
             }
         }
 
