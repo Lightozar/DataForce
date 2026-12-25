@@ -314,71 +314,289 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showAutoForce() {
-        val target = SimpleDateFormat(
-            "ddMMyyyyHHmm",
-            Locale.getDefault()
-        ).format(Date())
+   
+private fun showAutoForce() {
+    var automatic = true
+    val manualDate = java.util.Calendar.getInstance()
+    var manualHour: Int? = null
+    var manualMinute: Int? = null
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(bg)
-        }
-
-        val heading = TextView(this).apply {
-            text = "DATEFORCE"
-            textSize = 30f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-        }
-
-        val subtitle = TextView(this).apply {
-            text = "AUTOFORCE • SECRET MODE"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(red)
-            setPadding(0, dp(12), 0, dp(30))
-        }
-
-        val result = TextView(this).apply {
-            text = target
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(blue)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        val info = TextView(this).apply {
-            text = "Цель зафиксирована при входе"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(gray)
-            setPadding(0, dp(15), 0, dp(35))
-        }
-
-        val back = TextView(this).apply {
-            text = "Вернуться к калькулятору"
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = buttonBackground(panel)
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-            setOnClickListener {
-                showCalculator()
-            }
-        }
-
-        root.addView(heading)
-        root.addView(subtitle)
-        root.addView(result)
-        root.addView(info)
-        root.addView(back)
-
-        setContentView(root)
+    val root = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setPadding(dp(22), dp(20), dp(22), dp(20))
+        setBackgroundColor(bg)
     }
 
+    val heading = TextView(this).apply {
+        text = "DATEFORCE"
+        textSize = 30f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+    }
+
+    val subtitle = TextView(this).apply {
+        text = "AUTOFORCE"
+        textSize = 13f
+        gravity = Gravity.CENTER
+        setTextColor(red)
+        setPadding(0, dp(8), 0, dp(25))
+    }
+
+    val dateValue = TextView(this).apply {
+        textSize = 27f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+    }
+
+    val timeValue = TextView(this).apply {
+        textSize = 22f
+        gravity = Gravity.CENTER
+        setTextColor(blue)
+        setPadding(0, dp(8), 0, dp(20))
+    }
+
+    val durationInput = EditText(this).apply {
+        setText("5")
+        hint = "Минуты"
+        textSize = 18f
+        setTextColor(white)
+        setHintTextColor(gray)
+        gravity = Gravity.CENTER
+        inputType = InputType.TYPE_CLASS_NUMBER
+        setSingleLine()
+    }
+
+    val durationLabel = TextView(this).apply {
+        text = "Длительность фокуса, минут:"
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(gray)
+    }
+
+    val dateButton = TextView(this).apply {
+        text = "Выбрать дату"
+        textSize = 16f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        background = buttonBackground(panel)
+        setPadding(dp(18), dp(14), dp(18), dp(14))
+    }
+
+    val timeButton = TextView(this).apply {
+        text = "Указать время (необязательно)"
+        textSize = 15f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        background = buttonBackground(panel)
+        setPadding(dp(18), dp(14), dp(18), dp(14))
+    }
+
+    val result = TextView(this).apply {
+        textSize = 28f
+        gravity = Gravity.CENTER
+        setTextColor(blue)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(20), 0, dp(20))
+    }
+
+    val info = TextView(this).apply {
+        text = "ФИНАЛЬНОЕ ЧИСЛО"
+        textSize = 12f
+        gravity = Gravity.CENTER
+        setTextColor(gray)
+    }
+
+    val autoButton = TextView(this).apply {
+        text = "АВТОМАТИЧЕСКИ"
+        gravity = Gravity.CENTER
+        textSize = 13f
+        setTextColor(white)
+        background = buttonBackground(blue)
+        setPadding(dp(10), dp(15), dp(10), dp(15))
+    }
+
+    val manualButton = TextView(this).apply {
+        text = "ВРУЧНУЮ"
+        gravity = Gravity.CENTER
+        textSize = 13f
+        setTextColor(white)
+        background = buttonBackground(panel)
+        setPadding(dp(10), dp(15), dp(10), dp(15))
+    }
+
+    fun update() {
+        val target = java.util.Calendar.getInstance()
+
+        if (automatic) {
+            val minutes = durationInput.text.toString()
+                .toIntOrNull()?.coerceIn(0, 1440) ?: 5
+
+            target.add(java.util.Calendar.MINUTE, minutes)
+
+            dateValue.text = SimpleDateFormat(
+                "dd.MM.yyyy", Locale.getDefault()
+            ).format(target.time)
+
+            timeValue.text = SimpleDateFormat(
+                "HH:mm", Locale.getDefault()
+            ).format(target.time)
+
+            result.text = SimpleDateFormat(
+                "ddMMyyyyHHmm", Locale.getDefault()
+            ).format(target.time)
+
+        } else {
+            target.set(
+                manualDate.get(java.util.Calendar.YEAR),
+                manualDate.get(java.util.Calendar.MONTH),
+                manualDate.get(java.util.Calendar.DAY_OF_MONTH),
+                manualHour ?: 0,
+                manualMinute ?: 0,
+                0
+            )
+
+            dateValue.text = SimpleDateFormat(
+                "dd.MM.yyyy", Locale.getDefault()
+            ).format(target.time)
+
+            timeValue.text = if (manualHour == null) {
+                "Время не задано"
+            } else {
+                String.format(
+                    Locale.getDefault(),
+                    "%02d:%02d",
+                    manualHour,
+                    manualMinute
+                )
+            }
+
+            result.text = SimpleDateFormat(
+                "ddMMyyyyHHmm", Locale.getDefault()
+            ).format(target.time)
+        }
+    }
+
+    fun setMode(isAutomatic: Boolean) {
+        automatic = isAutomatic
+
+        durationInput.visibility =
+            if (automatic) View.VISIBLE else View.GONE
+
+        durationLabel.visibility =
+            if (automatic) View.VISIBLE else View.GONE
+
+        dateButton.visibility =
+            if (automatic) View.GONE else View.VISIBLE
+
+        timeButton.visibility =
+            if (automatic) View.GONE else View.VISIBLE
+
+        autoButton.background = buttonBackground(
+            if (automatic) blue else panel
+        )
+
+        manualButton.background = buttonBackground(
+            if (!automatic) blue else panel
+        )
+
+        update()
+    }
+
+    autoButton.setOnClickListener {
+        setMode(true)
+    }
+
+    manualButton.setOnClickListener {
+        setMode(false)
+    }
+
+    dateButton.setOnClickListener {
+        android.app.DatePickerDialog(
+            this,
+            { _, year, month, day ->
+                manualDate.set(year, month, day)
+                update()
+            },
+            manualDate.get(java.util.Calendar.YEAR),
+            manualDate.get(java.util.Calendar.MONTH),
+            manualDate.get(java.util.Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    timeButton.setOnClickListener {
+        android.app.TimePickerDialog(
+            this,
+            { _, hour, minute ->
+                manualHour = hour
+                manualMinute = minute
+                timeButton.text = "Время: %02d:%02d".format(
+                    Locale.getDefault(), hour, minute
+                )
+                update()
+            },
+            12,
+            0,
+            true
+        ).show()
+    }
+
+    val calculateButton = TextView(this).apply {
+        text = "ПЕРЕСЧИТАТЬ"
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(blue)
+        setPadding(dp(10), dp(12), dp(10), dp(12))
+        setOnClickListener {
+            update()
+        }
+    }
+
+    val modeRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+    }
+
+    modeRow.addView(
+        autoButton,
+        LinearLayout.LayoutParams(0, dp(50), 1f)
+    )
+
+    modeRow.addView(
+        manualButton,
+        LinearLayout.LayoutParams(0, dp(50), 1f)
+    )
+
+    root.addView(heading)
+    root.addView(subtitle)
+    root.addView(modeRow)
+    root.addView(dateValue)
+    root.addView(timeValue)
+    root.addView(durationLabel)
+    root.addView(durationInput)
+    root.addView(calculateButton)
+    root.addView(dateButton)
+    root.addView(timeButton)
+    root.addView(info)
+    root.addView(result)
+
+    val back = TextView(this).apply {
+        text = "Вернуться к калькулятору"
+        textSize = 15f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        background = buttonBackground(panel)
+        setPadding(dp(18), dp(15), dp(18), dp(15))
+        setOnClickListener {
+            showCalculator()
+        }
+    }
+
+    root.addView(back)
+
+    setContentView(root)
+    setMode(true)
+}
     private fun buttonBackground(color: Int): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
