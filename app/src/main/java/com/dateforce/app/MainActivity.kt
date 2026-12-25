@@ -1,203 +1,387 @@
-
 package com.dateforce.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.graphics.drawable.GradientDrawable
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.*
+import java.math.BigDecimal
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val backgroundColor = Color.rgb(5, 5, 5)
-    private val cardColor = Color.rgb(16, 17, 20)
+    private val bg = Color.rgb(5, 5, 7)
+    private val panel = Color.rgb(24, 25, 29)
     private val blue = Color.rgb(22, 140, 255)
     private val red = Color.rgb(227, 38, 54)
     private val white = Color.WHITE
-    private val muted = Color.rgb(135, 135, 145)
+    private val gray = Color.rgb(145, 145, 155)
+
+    private lateinit var display: TextView
+    private lateinit var expression: TextView
+    private lateinit var title: TextView
+
+    private var current = "0"
+    private var stored: Double? = null
+    private var operation: String? = null
+    private var resetInput = false
+    private var history = "История пока пуста"
+    private var secretTaps = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showCalculator()
+    }
 
-        window.statusBarColor = backgroundColor
-        window.navigationBarColor = backgroundColor
-
+    private fun showCalculator() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(backgroundColor)
+            setPadding(dp(18), dp(22), dp(18), dp(18))
+            setBackgroundColor(bg)
         }
 
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-        }
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(24))
-        }
-
-        val logo = TextView(this).apply {
-            text = SpannableString("DATEFORCE").apply {
-                setSpan(
-                    ForegroundColorSpan(red),
-                    0, 1,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                setSpan(
-                    ForegroundColorSpan(red),
-                    4, 5,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+        title = TextView(this).apply {
+            text = "CALCULATOR"
+            textSize = 15f
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, dp(5), 0, dp(15))
+            setOnClickListener {
+                secretTaps++
+                if (secretTaps >= 5) {
+                    secretTaps = 0
+                    showSecretLogin()
+                }
             }
-            textSize = 32f
-            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-            letterSpacing = 0.08f
         }
 
-        content.addView(logo)
+        root.addView(title)
 
-        val brand = TextView(this).apply {
-            text = "YOUR PERSONAL MAGIC ASSISTANT"
-            textSize = 10f
-            letterSpacing = 0.18f
-            gravity = Gravity.CENTER
-            setTextColor(muted)
-            setPadding(0, dp(5), 0, dp(30))
-        }
-
-        content.addView(brand)
-
-        val welcome = TextView(this).apply {
-            text = "Добро пожаловать!"
-            textSize = 25f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
-        }
-
-        content.addView(welcome)
-
-        val subtitle = TextView(this).apply {
-            text = "Выбери инструмент для своего выступления"
+        val historyButton = TextView(this).apply {
+            text = "◷ История вычислений"
             textSize = 13f
-            setTextColor(muted)
-            setPadding(0, dp(7), 0, dp(22))
+            setTextColor(blue)
+            gravity = Gravity.END
+            setPadding(0, dp(5), 0, dp(12))
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("История")
+                    .setMessage(history)
+                    .setPositiveButton("Закрыть", null)
+                    .show()
+            }
         }
 
-        content.addView(subtitle)
+        root.addView(historyButton)
 
-        val features = listOf(
-            Triple("01", "Целевое число", "Управление числовым результатом"),
-            Triple("02", "Участники", "Работа со зрителями"),
-            Triple("03", "Помощник фокусника", "Инструменты для выступления"),
-            Triple("04", "Калькулятор", "Расчёты и математические трюки"),
-            Triple("05", "Конструктор сценариев", "Создание собственных сценариев")
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM or Gravity.END
+            setPadding(dp(10), dp(15), dp(10), dp(22))
+            layoutParams = LinearLayout.LayoutParams(
+                -1, 0, 1.5f
+            )
+        }
+
+        expression = TextView(this).apply {
+            textSize = 18f
+            gravity = Gravity.END
+            setTextColor(gray)
+        }
+
+        display = TextView(this).apply {
+            text = current
+            textSize = 48f
+            gravity = Gravity.END
+            setTextColor(white)
+            typeface = Typeface.create(
+                "sans-serif-light", Typeface.NORMAL
+            )
+            maxLines = 1
+        }
+
+        screen.addView(expression)
+        screen.addView(display)
+        root.addView(screen)
+
+        val rows = listOf(
+            listOf("AC", "⌫", "%", "÷"),
+            listOf("7", "8", "9", "×"),
+            listOf("4", "5", "6", "−"),
+            listOf("1", "2", "3", "+"),
+            listOf("±", "0", ".", "=")
         )
 
-        features.forEach { feature ->
-            val card = LinearLayout(this).apply {
+        rows.forEach { row ->
+            val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(18), dp(14), dp(18))
-                background = roundedBackground(cardColor)
-                elevation = dp(2).toFloat()
-            }
-
-            val number = TextView(this).apply {
-                text = feature.first
-                textSize = 17f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(blue)
-            }
-
-            card.addView(number)
-
-            val textColumn = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(15), 0, dp(5), 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    1f
-                )
-            }
-
-            val title = TextView(this).apply {
-                text = feature.second
-                textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(white)
-            }
-
-            val description = TextView(this).apply {
-                text = feature.third
-                textSize = 11f
-                setTextColor(muted)
-                setPadding(0, dp(5), 0, 0)
-            }
-
-            textColumn.addView(title)
-            textColumn.addView(description)
-
-            card.addView(textColumn)
-
-            val arrow = TextView(this).apply {
-                text = "›"
-                textSize = 27f
-                setTextColor(blue)
                 gravity = Gravity.CENTER
             }
 
-            card.addView(arrow)
+            row.forEach { key ->
+                val button = TextView(this).apply {
+                    text = key
+                    textSize = 23f
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(
+                        when (key) {
+                            "÷", "×", "−", "+", "=" -> blue
+                            "AC", "⌫", "%", "±" -> red
+                            else -> white
+                        }
+                    )
+                    background = buttonBackground(
+                        when (key) {
+                            "÷", "×", "−", "+", "=" ->
+                                Color.rgb(17, 35, 55)
+                            "AC", "⌫", "%", "±" ->
+                                Color.rgb(43, 23, 28)
+                            else -> panel
+                        }
+                    )
+                    setOnClickListener {
+                        handleKey(key)
+                    }
+                }
 
-            val params = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(12)
+                val params = LinearLayout.LayoutParams(
+                    0, dp(66), 1f
+                ).apply {
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                }
+
+                line.addView(button, params)
             }
 
-            content.addView(card, params)
-        }
-
-        val footer = TextView(this).apply {
-            text = "MAGIC • MATH • INSPIRATION"
-            textSize = 10f
-            letterSpacing = 0.12f
-            gravity = Gravity.CENTER
-            setTextColor(muted)
-            setPadding(0, dp(18), 0, dp(8))
-        }
-
-        content.addView(footer)
-
-        scroll.addView(content)
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+            root.addView(
+                line,
+                LinearLayout.LayoutParams(-1, dp(74))
             )
-        )
+        }
+
+        setContentView(root)
+        updateDisplay()
+    }
+
+    private fun handleKey(key: String) {
+        when (key) {
+            "AC" -> clearAll()
+            "⌫" -> {
+                if (current.length > 1) {
+                    current = current.dropLast(1)
+                } else {
+                    current = "0"
+                }
+                updateDisplay()
+            }
+            "%" -> {
+                current = format(current.toDoubleOrNull()?.div(100) ?: 0.0)
+                updateDisplay()
+            }
+            "±" -> {
+                current = if (current.startsWith("-")) {
+                    current.drop(1)
+                } else if (current == "0") {
+                    current
+                } else {
+                    "-$current"
+                }
+                updateDisplay()
+            }
+            "+", "−", "×", "÷" -> setOperation(key)
+            "=" -> calculate()
+            "." -> {
+                if (resetInput) {
+                    current = "0"
+                    resetInput = false
+                }
+                if (!current.contains(".")) {
+                    current += "."
+                }
+                updateDisplay()
+            }
+            else -> {
+                if (resetInput || current == "0") {
+                    current = key
+                    resetInput = false
+                } else if (current.length < 14) {
+                    current += key
+                }
+                updateDisplay()
+            }
+        }
+    }
+
+    private fun setOperation(op: String) {
+        if (operation != null && !resetInput) {
+            calculate()
+        }
+
+        stored = current.toDoubleOrNull()
+        operation = op
+        resetInput = true
+        expression.text = "${current} $op"
+    }
+
+    private fun calculate() {
+        val first = stored ?: return
+        val second = current.toDoubleOrNull() ?: return
+        val op = operation ?: return
+
+        val result = when (op) {
+            "+" -> first + second
+            "−" -> first - second
+            "×" -> first * second
+            "÷" -> {
+                if (second == 0.0) {
+                    display.text = "Ошибка"
+                    clearCalculation()
+                    return
+                }
+                first / second
+            }
+            else -> second
+        }
+
+        history = "$first $op $second = ${format(result)}"
+        current = format(result)
+        clearCalculation()
+        updateDisplay()
+    }
+
+    private fun clearCalculation() {
+        stored = null
+        operation = null
+        resetInput = true
+        expression.text = ""
+    }
+
+    private fun clearAll() {
+        current = "0"
+        stored = null
+        operation = null
+        resetInput = false
+        expression.text = ""
+        updateDisplay()
+    }
+
+    private fun updateDisplay() {
+        display.text = current
+        if (operation != null) {
+            expression.text = "${stored} $operation"
+        }
+    }
+
+    private fun format(number: Double): String {
+        if (!number.isFinite()) return "Ошибка"
+        return BigDecimal.valueOf(number)
+            .stripTrailingZeros()
+            .toPlainString()
+    }
+
+    private fun showSecretLogin() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "Код доступа"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Секретный режим")
+            .setView(input)
+            .setPositiveButton("Войти") { _, _ ->
+                if (input.text.toString() == "2580") {
+                    showAutoForce()
+                } else {
+                    Toast.makeText(
+                        this,
+                        "Неверный код",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun showAutoForce() {
+        val target = SimpleDateFormat(
+            "ddMMyyyyHHmm",
+            Locale.getDefault()
+        ).format(Date())
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setBackgroundColor(bg)
+        }
+
+        val heading = TextView(this).apply {
+            text = "DATEFORCE"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "AUTOFORCE • SECRET MODE"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(red)
+            setPadding(0, dp(12), 0, dp(30))
+        }
+
+        val result = TextView(this).apply {
+            text = target
+            textSize = 32f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+
+        val info = TextView(this).apply {
+            text = "Цель зафиксирована при входе"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(gray)
+            setPadding(0, dp(15), 0, dp(35))
+        }
+
+        val back = TextView(this).apply {
+            text = "Вернуться к калькулятору"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = buttonBackground(panel)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            setOnClickListener {
+                showCalculator()
+            }
+        }
+
+        root.addView(heading)
+        root.addView(subtitle)
+        root.addView(result)
+        root.addView(info)
+        root.addView(back)
 
         setContentView(root)
     }
 
-    private fun roundedBackground(color: Int): GradientDrawable {
+    private fun buttonBackground(color: Int): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
-            cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), Color.rgb(40, 42, 48))
+            cornerRadius = dp(50).toFloat()
         }
     }
 
